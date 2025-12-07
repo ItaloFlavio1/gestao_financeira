@@ -1,0 +1,268 @@
+{% extends "base.html" %}
+
+{% block content %}
+<!-- CABEÇALHO E FILTRO (Padrão Dashboard) -->
+<div class="d-flex flex-column flex-md-row justify-content-between align-items-center mb-4">
+    <div>
+        <h2 class="fw-bold text-dark mb-0">Relatórios 📈</h2>
+        <p class="text-muted mb-0">
+            Análise de <span class="text-primary fw-bold">{{ month_names[selected_month] }} / {{ selected_year }}</span>
+        </p>
+    </div>
+    
+    <form action="/graficos" method="GET" class="d-flex gap-2 mt-3 mt-md-0 bg-white p-2 rounded shadow-sm">
+        <select name="month" class="form-select form-select-sm border-0 bg-light fw-bold" style="width: 120px;">
+            {% for num, name in month_names.items() %}
+            <option value="{{ num }}" {% if num == selected_month %}selected{% endif %}>{{ name }}</option>
+            {% endfor %}
+        </select>
+        <select name="year" class="form-select form-select-sm border-0 bg-light fw-bold" style="width: 90px;">
+            {% for y in range(2023, 2030) %}
+            <option value="{{ y }}" {% if y == selected_year %}selected{% endif %}>{{ y }}</option>
+            {% endfor %}
+        </select>
+        <button type="submit" class="btn btn-sm btn-primary px-3 rounded-3">
+            <i class="fa-solid fa-filter"></i>
+        </button>
+    </form>
+</div>
+
+<!-- TERMÔMETRO FINANCEIRO -->
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card card-custom shadow-sm border-0">
+            <div class="card-body p-4">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h5 class="fw-bold text-secondary mb-0">Saúde do Bolso</h5>
+                    {% set income_val = income.replace('R$ ', '').replace('.', '').replace(',', '.') | float %}
+                    {% set expense_val = expense.replace('R$ ', '').replace('.', '').replace(',', '.') | float %}
+                    
+                    {% if income_val > 0 %}
+                        {% set percent = (expense_val / income_val) * 100 %}
+                    {% else %}
+                        {% set percent = 0 %}
+                    {% endif %}
+                    
+                    <span class="badge {% if percent > 90 %}badge-soft-danger{% elif percent > 70 %}badge-soft-warning{% else %}badge-soft-success{% endif %} rounded-pill">
+                        {{ "%.0f"|format(percent) }}% Comprometido
+                    </span>
+                </div>
+
+                <!-- Barra Moderna -->
+                <div class="progress" style="height: 12px; background-color: #f1f3f9; border-radius: 10px;">
+                    <div class="progress-bar {% if percent > 90 %}bg-gradient-danger{% elif percent > 70 %}bg-gradient-warning{% else %}bg-gradient-success{% endif %}" 
+                         role="progressbar" 
+                         style="width: {{ [percent, 100]|min }}%; border-radius: 10px;" 
+                         aria-valuenow="{{ percent }}" aria-valuemin="0" aria-valuemax="100">
+                    </div>
+                </div>
+
+                <div class="d-flex justify-content-between mt-3">
+                    <div class="text-start">
+                        <small class="text-muted text-uppercase fw-bold" style="font-size: 0.7rem;">Entradas</small>
+                        <div class="text-success fw-bold">{{ income }}</div>
+                    </div>
+                    <div class="text-end">
+                        <small class="text-muted text-uppercase fw-bold" style="font-size: 0.7rem;">Saídas</small>
+                        <div class="text-danger fw-bold">{{ expense }}</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- GRÁFICOS -->
+<div class="row mb-4">
+    <!-- Gráfico de Pizza -->
+    <div class="col-md-6 mb-3">
+        <div class="card card-custom h-100 shadow-sm border-0">
+            <div class="card-header bg-white border-0 pt-4 px-4">
+                <h5 class="mb-0 fw-bold text-dark">Categorias</h5>
+                <small class="text-muted">Para onde foi o dinheiro?</small>
+            </div>
+            <div class="card-body d-flex justify-content-center align-items-center position-relative" style="min-height: 300px;">
+                <canvas id="categoriaChart"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <!-- Gráfico de Barras -->
+    <div class="col-md-6 mb-3">
+        <div class="card card-custom h-100 shadow-sm border-0">
+            <div class="card-header bg-white border-0 pt-4 px-4">
+                <h5 class="mb-0 fw-bold text-dark">Balanço</h5>
+                <small class="text-muted">Entradas vs Saídas</small>
+            </div>
+            <div class="card-body d-flex justify-content-center align-items-center" style="min-height: 300px;">
+                <canvas id="balancoChart"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- LISTA DE CONTAS A PAGAR (RESUMO) -->
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card card-custom border-0 shadow-sm">
+            <div class="card-header bg-white py-3 border-0 d-flex justify-content-between align-items-center">
+                <h5 class="fw-bold mb-0 text-danger"><i class="fa-regular fa-calendar-xmark me-2"></i> Pendências do Mês</h5>
+                <span class="badge badge-soft-danger">{{ bills_to_pay|length }} contas</span>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="bg-light">
+                            <tr>
+                                <th class="ps-4 border-0 text-muted text-uppercase" style="font-size: 0.75rem;">Vencimento</th>
+                                <th class="border-0 text-muted text-uppercase" style="font-size: 0.75rem;">Descrição</th>
+                                <th class="border-0 text-muted text-uppercase" style="font-size: 0.75rem;">Valor Original</th>
+                                <th class="border-0 text-muted text-uppercase text-end pe-4" style="font-size: 0.75rem;">Ação</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for bill in bills_to_pay %}
+                            <tr>
+                                <td class="ps-4 fw-bold text-dark">
+                                    <div class="d-flex flex-column">
+                                        <span style="font-size: 1.1rem;">{{ bill.due_date.day }}</span>
+                                        <span class="text-muted text-uppercase" style="font-size: 0.7rem;">{{ bill.due_date.strftime('%b') }}</span>
+                                    </div>
+                                </td>
+                                <td>
+                                    <span class="fw-bold text-dark d-block">{{ bill.description }}</span>
+                                    {% if bill.is_installment %}
+                                    <span class="badge bg-light text-muted border ms-1" style="font-size: 0.65rem;">Parcela {{ bill.installment_number }}/{{ bill.total_installments }}</span>
+                                    {% endif %}
+                                </td>
+                                <td class="fw-bold text-danger">{{ "R$ {:,.2f}".format(bill.amount).replace(",", "X").replace(".", ",").replace("X", ".") }}</td>
+                                <td class="text-end pe-4">
+                                    <button class="btn btn-sm btn-success rounded-pill px-3" data-bs-toggle="modal" data-bs-target="#modalPay{{ bill.id }}">
+                                        <i class="fa-solid fa-check me-1"></i> Pagar
+                                    </button>
+                                </td>
+                            </tr>
+                            {% else %}
+                            <tr><td colspan="4" class="text-center py-5 text-muted opacity-50"><i class="fa-solid fa-check-circle fa-2x mb-2"></i><br>Tudo pago!</td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- MODAIS DE PAGAMENTO -->
+{% for bill in bills_to_pay %}
+<div class="modal fade" id="modalPay{{ bill.id }}" tabindex="-1">
+    <div class="modal-dialog modal-sm">
+        <div class="modal-content">
+            <div class="modal-header bg-success text-white">
+                <h6 class="modal-title">Baixar Conta</h6>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <form action="/pay_bill/{{ bill.id }}" method="POST">
+                <div class="modal-body">
+                    <div class="text-center mb-3">
+                        <p class="mb-1 text-muted small">{{ bill.description }}</p>
+                        <h3 class="text-success fw-bold">
+                            R$ {{ "{:,.2f}".format(bill.amount).replace(",", "X").replace(".", ",").replace("X", ".") }}
+                        </h3>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label class="small text-muted fw-bold">VALOR PAGO</label>
+                        <input type="number" step="0.01" name="payment_amount" class="form-control" value="{{ bill.amount }}" required>
+                        <small class="text-muted" style="font-size: 0.7rem;">Se menor, cria resto a pagar.</small>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="small text-muted fw-bold">DATA</label>
+                        <input type="date" name="payment_date" class="form-control" required>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label class="small text-muted fw-bold">CONTA DE SAÍDA</label>
+                        <select name="account_id" class="form-select" required>
+                            {% for acc in accounts %}
+                            <option value="{{ acc.id }}">{{ acc.name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+                <div class="modal-footer justify-content-center">
+                    <button type="submit" class="btn btn-success w-100 fw-bold">CONFIRMAR</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endfor %}
+
+<script>
+    // Inicializa datas com o dia de hoje
+    document.querySelectorAll('input[type="date"]').forEach(el => { 
+        if (!el.value) el.valueAsDate = new Date(); 
+    });
+
+    // --- GRÁFICO 1: PIZZA (Categorias) ---
+    const ctx2 = document.getElementById('categoriaChart').getContext('2d');
+    const catValues = {{ cat_values | default([]) | tojson }};
+    const catLabels = {{ cat_labels | default([]) | tojson }};
+
+    if (catValues.length === 0) {
+        new Chart(ctx2, { 
+            type: 'doughnut', 
+            data: { labels: ['Sem Dados'], datasets: [{ data: [1], backgroundColor: ['#e9ecef'] }] },
+            options: { plugins: { tooltip: { enabled: false }, legend: { display: false } }, cutout: '70%' }
+        });
+    } else {
+        new Chart(ctx2, {
+            type: 'doughnut',
+            data: {
+                labels: catLabels,
+                datasets: [{
+                    data: catValues,
+                    backgroundColor: ['#4e73df', '#1cc88a', '#36b9cc', '#f6c23e', '#e74a3b', '#858796', '#5a5c69'],
+                    hoverOffset: 10,
+                    borderWidth: 0
+                }]
+            },
+            options: { 
+                cutout: '75%', 
+                plugins: { 
+                    legend: { position: 'bottom', labels: { usePointStyle: true, padding: 20 } } 
+                },
+                layout: { padding: 20 }
+            }
+        });
+    }
+
+    // --- GRÁFICO 2: BARRA (Receita vs Despesa) ---
+    const valIncome = parseFloat("{{ income }}".replace('R$ ', '').replace('.', '').replace(',', '.'));
+    const valExpense = parseFloat("{{ expense }}".replace('R$ ', '').replace('.', '').replace(',', '.'));
+    
+    const ctx1 = document.getElementById('balancoChart').getContext('2d');
+    new Chart(ctx1, {
+        type: 'bar',
+        data: {
+            labels: ['Receitas', 'Despesas'],
+            datasets: [{ 
+                label: 'Total (R$)', 
+                data: [valIncome, valExpense], 
+                backgroundColor: ['#1cc88a', '#e74a3b'], 
+                borderRadius: 8,
+                barThickness: 50
+            }]
+        },
+        options: { 
+            plugins: { legend: { display: false } }, 
+            scales: { 
+                x: { grid: { display: false } }, 
+                y: { beginAtZero: true, grid: { color: '#f3f4f6' }, border: { display: false } } 
+            } 
+        }
+    });
+</script>
+{% endblock %}

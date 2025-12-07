@@ -1,0 +1,180 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-md-12">
+        <h2 class="fw-bold text-danger mb-0">Painel de Usuários (ADMIN)</h2>
+        <p class="text-muted">Gerencie o acesso e credenciais dos usuários do sistema.</p>
+    </div>
+</div>
+
+<div class="row">
+    <!-- COLUNA DA ESQUERDA: LISTA DE USUÁRIOS -->
+    <div class="col-lg-8 mb-4">
+        <div class="card card-custom shadow-sm border-0">
+            <div class="card-header bg-white border-0 pt-4 px-4 d-flex justify-content-between align-items-center">
+                <h5 class="fw-bold text-dark mb-0">Usuários Ativos ({{ users|length }})</h5>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="bg-light">
+                            <tr>
+                                <th class="ps-4" style="width: 25%">Usuário</th>
+                                <th style="width: 25%">Senha (Plain)</th>
+                                <th style="width: 25%">Acesso Expira em</th>
+                                <th class="text-end pe-4" style="width: 25%">Ações</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for u in users %}
+                            <tr>
+                                <td class="ps-4 fw-bold">{{ u.username }} (ID: {{ u.id }})</td>
+                                <td class="text-muted">{{ u.password }}</td>
+                                <td>
+                                    {% if u.access_end_date %}
+                                        {# Variável 'today' é passada pela rota do Flask (app.py) #}
+                                        {% if u.access_end_date < today %}
+                                            <span class="badge badge-soft-danger">EXPIRADO! ({{ u.access_end_date.strftime('%d/%m/%Y') }})</span>
+                                        {% else %}
+                                            <span class="badge badge-soft-success">{{ u.access_end_date.strftime('%d/%m/%Y') }}</span>
+                                        {% endif %}
+                                    {% else %}
+                                        <span class="badge badge-soft-primary">PERMANENTE</span>
+                                    {% endif %}
+                                </td>
+                                <td class="text-end pe-4">
+                                    <button class="btn btn-sm btn-outline-primary me-1 rounded-pill" data-bs-toggle="modal" data-bs-target="#modalAccess{{ u.id }}">
+                                        <i class="fa-solid fa-calendar-check"></i> Prazo
+                                    </button>
+                                    <button class="btn btn-sm btn-outline-danger me-1 rounded-pill" data-bs-toggle="modal" data-bs-target="#modalReset{{ u.id }}">
+                                        <i class="fa-solid fa-key"></i> Senha
+                                    </button>
+                                    <button class="btn btn-sm btn-outline-secondary rounded-pill" data-bs-toggle="modal" data-bs-target="#modalDelete{{ u.id }}">
+                                        <i class="fa-solid fa-trash"></i>
+                                    </button>
+                                </td>
+                            </tr>
+                            {% else %}
+                            <tr><td colspan="4" class="text-center py-5 text-muted">Nenhum usuário secundário cadastrado.</td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- COLUNA DA DIREITA: ADICIONAR NOVO USUÁRIO -->
+    <div class="col-lg-4 mb-4">
+        <div class="card card-custom shadow-sm border-0 border-start border-success border-4 h-100">
+            <div class="card-header bg-white border-0 pt-4 px-4">
+                <h5 class="fw-bold text-success mb-0">Criar Novo Usuário</h5>
+                <small class="text-muted">Acesso de cliente/teste</small>
+            </div>
+            <form action="{{ url_for('admin_create_user') }}" method="POST">
+                <div class="card-body">
+                    <div class="mb-3">
+                        <label class="form-label fw-bold small text-muted">USUÁRIO</label>
+                        <input type="text" name="username" class="form-control bg-light border-0 fw-bold" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-bold small text-muted">SENHA INICIAL</label>
+                        <input type="text" name="password" class="form-control bg-light border-0 fw-bold" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-bold small text-muted">DATA DE EXPIRAÇÃO</label>
+                        <input type="date" name="access_end_date" class="form-control bg-light border-0 fw-bold" value="{{ default_end_date }}" required>
+                        <small class="text-muted">Padrão: 30 dias de acesso</small>
+                    </div>
+                    <button type="submit" class="btn btn-success w-100 fw-bold mt-3">Criar Usuário</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- MODAIS DE AÇÃO (Loop para cada Usuário) -->
+{% for u in users %}
+
+<!-- 1. MODAL RESETAR SENHA -->
+<div class="modal fade" id="modalReset{{ u.id }}" tabindex="-1">
+    <div class="modal-dialog modal-sm">
+        <div class="modal-content">
+            <div class="modal-header bg-danger text-white">
+                <h6 class="modal-title">Resetar Senha: {{ u.username }}</h6>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <form action="{{ url_for('admin_reset_password', user_id=u.id) }}" method="POST">
+                <div class="modal-body">
+                    <p>A senha antiga será perdida. O usuário terá que fazer login novamente.</p>
+                    <div class="mb-3">
+                        <label class="form-label fw-bold small text-muted">NOVA SENHA</label>
+                        <input type="text" name="new_password" class="form-control fw-bold" placeholder="Digite a nova senha" required>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-danger">Confirmar Reset</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- 2. MODAL ESTENDER ACESSO -->
+<div class="modal fade" id="modalAccess{{ u.id }}" tabindex="-1">
+    <div class="modal-dialog modal-sm">
+        <div class="modal-content">
+            <div class="modal-header bg-primary text-white">
+                <h6 class="modal-title">Acesso: {{ u.username }}</h6>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <form action="{{ url_for('admin_extend_access', user_id=u.id) }}" method="POST">
+                <div class="modal-body">
+                    <p class="small text-muted mb-3">Acesso atual expira em: 
+                        <span class="fw-bold text-dark">{{ u.access_end_date.strftime('%d/%m/%Y') if u.access_end_date else 'Permanente' }}</span>
+                    </p>
+                    <div class="mb-3">
+                        <label class="form-label fw-bold small text-muted">EXTENDER POR</label>
+                        <select name="duration" class="form-select fw-bold" required>
+                            <option value="1_week">1 Semana (+7 dias)</option>
+                            <option value="1_month">1 Mês (+30 dias)</option>
+                            <option value="forever">Permanente (Sem Expiração)</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-primary">Aplicar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- 3. MODAL DE EXCLUSÃO -->
+<div class="modal fade" id="modalDelete{{ u.id }}" tabindex="-1">
+    <div class="modal-dialog modal-sm">
+        <div class="modal-content">
+            <div class="modal-header bg-secondary text-white">
+                <h6 class="modal-title">Excluir Usuário</h6>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <form action="{{ url_for('admin_delete_user', user_id=u.id) }}" method="POST">
+                <div class="modal-body text-center">
+                    <i class="fa-solid fa-triangle-exclamation fa-3x text-danger mb-3"></i>
+                    <p class="fw-bold">Tem certeza que deseja excluir <span class="text-danger">{{ u.username }}</span>?</p>
+                    <p class="small text-muted">Essa ação é irreversível e apagará TODAS as transações e contas vinculadas ao usuário.</p>
+                </div>
+                <div class="modal-footer justify-content-center">
+                    <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-danger fw-bold">Sim, EXCLUIR</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+{% endfor %}
+{% endblock %}

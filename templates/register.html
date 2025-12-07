@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="row justify-content-center mt-5">
+    <div class="col-md-4">
+        <div class="card card-custom">
+            <div class="card-body">
+                <h3 class="text-center mb-4">Nova Conta</h3>
+                {% with messages = get_flashed_messages() %}
+                    {% if messages %}<div class="alert alert-warning">{{ messages[0] }}</div>{% endif %}
+                {% endwith %}
+                <form method="POST">
+                    <div class="mb-3">
+                        <label>Escolha um Usuário</label>
+                        <input type="text" name="username" class="form-control" required>
+                    </div>
+                    <div class="mb-3">
+                        <label>Escolha uma Senha</label>
+                        <input type="password" name="password" class="form-control" required>
+                    </div>
+                    <button type="submit" class="btn btn-success w-100">Registrar</button>
+                    <div class="text-center mt-3">
+                        <a href="/login">Já tenho conta</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

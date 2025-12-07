@@ -1,0 +1,338 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-8 col-lg-6">
+        <div class="card card-custom shadow-lg border-0">
+            <div class="card-header bg-white border-0 pt-4 px-4 text-center">
+                <h4 class="fw-bold text-secondary mb-0">
+                    <i class="fa-solid fa-circle-plus text-primary me-2"></i>Novo Lançamento
+                </h4>
+            </div>
+            <div class="card-body p-4">
+
+                <!-- ABAS DE NAVEGAÇÃO -->
+                <ul class="nav nav-pills mb-4" id="pills-tab" role="tablist">
+                    <li class="nav-item" role="presentation">
+                        <button class="btn btn-outline-primary active me-2" id="pills-transacao-tab" data-bs-toggle="pill" data-bs-target="#pills-transacao" type="button">
+                            <i class="fa-solid fa-file-invoice"></i> Transação
+                        </button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="btn btn-outline-info" id="pills-transferencia-tab" data-bs-toggle="pill" data-bs-target="#pills-transferencia" type="button">
+                            <i class="fa-solid fa-arrow-right-arrow-left"></i> Transferir
+                        </button>
+                    </li>
+                </ul>
+
+                <div class="tab-content" id="pills-tabContent">
+                    
+                    <!-- 1. ABA DE TRANSAÇÃO (RECEITA/DESPESA EXISTENTE) -->
+                    <div class="tab-pane fade show active" id="pills-transacao" role="tabpanel">
+                        <form action="/novo" method="POST">
+                            
+                            <!-- TIPO DE TRANSAÇÃO (Botões Grandes) -->
+                            <div class="d-flex gap-2 mb-4">
+                                <input type="radio" class="btn-check" name="type" id="expense" value="expense" checked>
+                                <label class="btn btn-outline-danger w-50 py-3 rounded-4 fw-bold shadow-sm" for="expense">
+                                    <i class="fa-solid fa-arrow-down me-2"></i> Despesa
+                                </label>
+
+                                <input type="radio" class="btn-check" name="type" id="income" value="income">
+                                <label class="btn btn-outline-success w-50 py-3 rounded-4 fw-bold shadow-sm" for="income">
+                                    <i class="fa-solid fa-arrow-up me-2"></i> Receita
+                                </label>
+                            </div>
+
+                            <!-- DESCRIÇÃO -->
+                            <div class="mb-3">
+                                <label class="form-label fw-bold text-uppercase text-muted" style="font-size: 0.75rem;">Descrição</label>
+                                <div class="input-group">
+                                    <span class="input-group-text bg-light border-0 text-muted"><i class="fa-solid fa-pen"></i></span>
+                                    <input type="text" name="description" class="form-control bg-light border-0 fw-bold py-3" required placeholder="Ex: Mercado, Salário..." style="border-radius: 0 10px 10px 0;">
+                                </div>
+                            </div>
+
+                            <div class="row">
+                                <!-- VALOR -->
+                                <div class="col-6 mb-3">
+                                    <label class="form-label fw-bold text-uppercase text-muted" style="font-size: 0.75rem;">Valor</label>
+                                    <div class="input-group">
+                                        <span class="input-group-text bg-light border-0 fw-bold text-muted">R$</span>
+                                        <input type="number" step="0.01" name="amount" class="form-control bg-light border-0 fw-bold fs-5 text-dark py-3" required placeholder="0,00" style="border-radius: 0 10px 10px 0;">
+                                    </div>
+                                </div>
+                                <!-- CATEGORIA -->
+                                <div class="col-6 mb-3">
+                                    <label class="form-label fw-bold text-uppercase text-muted" style="font-size: 0.75rem;">Categoria</label>
+                                    <select name="category_id" class="form-select bg-light border-0 fw-bold py-3" style="border-radius: 10px;">
+                                        {% for cat in categories %}
+                                        {# Exclui a categoria Transferência da lista de Receita/Despesa #}
+                                        {% if cat.name != 'Transferência' %}
+                                        <option value="{{ cat.id }}">{{ cat.name }}</option>
+                                        {% endif %}
+                                        {% endfor %}
+                                    </select>
+                                </div>
+                            </div>
+
+                            <!-- ÁREA DE PAGAMENTO (STATUS) -->
+                            <div class="card bg-light border-0 rounded-4 p-3 mb-4">
+                                <div class="d-flex justify-content-between align-items-center mb-3">
+                                    <label class="fw-bold mb-0 text-success" id="labelStatusTransacao">
+                                        <i class="fa-solid fa-check-circle me-1"></i> Está Pago
+                                    </label>
+                                    <div class="form-check form-switch">
+                                        <input class="form-check-input" type="checkbox" id="is_paid_transacao" name="is_paid" checked onchange="toggleStatus('transacao')" style="width: 50px; height: 25px; cursor: pointer;">
+                                    </div>
+                                </div>
+
+                                <!-- Se estiver pago: DATA + CONTA -->
+                                <div id="paid-fields-transacao" class="row g-2 animate-fade">
+                                    <div class="col-6">
+                                        <label class="small text-muted fw-bold">DATA PAGTO / COMPRA</label>
+                                        <input type="date" name="date" class="form-control border-0 shadow-sm rounded-3" id="inputDateTransacao" onchange="checkCreditCardRules()">
+                                    </div>
+                                    <div class="col-6">
+                                        <label class="small text-muted fw-bold">CONTA / CARTÃO</label>
+                                        <select name="account_id" class="form-select border-0 shadow-sm rounded-3 fw-bold text-dark" id="selectAccountId" onchange="checkCreditCardRules()">
+                                            {% for acc in accounts %}
+                                            <option value="{{ acc.id }}" 
+                                                    data-type="{{ acc.type }}" 
+                                                    data-closing="{{ acc.closing_day }}" 
+                                                    data-due="{{ acc.due_day }}">
+                                                {{ acc.name }}
+                                            </option>
+                                            {% endfor %}
+                                        </select>
+                                    </div>
+                                </div>
+                                
+                                <!-- NOVO CAMPO DE FEEDBACK DO CARTÃO -->
+                                <div id="credit-card-feedback" class="mt-2 p-2 rounded small fw-bold d-none"></div>
+
+                                <!-- Se pendente: VENCIMENTO -->
+                                <div id="pending-fields-transacao" class="mt-2 d-none animate-fade">
+                                    <label class="small text-danger fw-bold">DATA DE VENCIMENTO</label>
+                                    <input type="date" name="due_date" class="form-control border-danger text-danger fw-bold rounded-3">
+                                    <small class="text-muted d-block mt-1" style="font-size: 0.7rem;">Aparecerá em "Contas a Pagar".</small>
+                                </div>
+                            </div>
+
+                            <!-- PARCELAMENTO -->
+                            <div class="mb-4 ps-1">
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" id="is_installment_transacao" name="is_installment" onchange="toggleInstallments('transacao')">
+                                    <label class="form-check-label text-muted fw-medium" for="is_installment_transacao">
+                                        Repetir / Parcelar?
+                                    </label>
+                                </div>
+                                <div class="mt-2 d-none" id="installment-inputs-transacao">
+                                    <div class="input-group">
+                                        <span class="input-group-text bg-white border fw-bold">X</span>
+                                        <input type="number" name="total_installments" class="form-control" value="2" min="2" max="60">
+                                        <span class="input-group-text bg-white border text-muted">Parcelas</span>
+                                    </div>
+                                    <div class="form-text">O valor total será dividido.</div>
+                                </div>
+                            </div>
+
+                            <button type="submit" class="btn btn-primary w-100 py-3 rounded-4 fw-bold shadow-sm hover-elevate">
+                                CONFIRMAR TRANSAÇÃO
+                            </button>
+                        </form>
+                    </div>
+
+                    <!-- 2. ABA DE TRANSFERÊNCIA -->
+                    <div class="tab-pane fade" id="pills-transferencia" role="tabpanel">
+                        <form action="/transferencia" method="POST">
+                            <h5 class="text-info fw-bold mb-4">Movimentar Dinheiro</h5>
+
+                            <div class="mb-3">
+                                <label class="form-label fw-bold text-uppercase text-muted" style="font-size: 0.75rem;">VALOR</label>
+                                <div class="input-group">
+                                    <span class="input-group-text bg-light border-0 fw-bold text-muted">R$</span>
+                                    <input type="number" step="0.01" name="amount" class="form-control bg-light border-0 fw-bold fs-5 text-dark py-3" required placeholder="0,00" style="border-radius: 0 10px 10px 0;">
+                                </div>
+                            </div>
+
+                            <div class="mb-3">
+                                <label class="form-label fw-bold text-uppercase text-muted" style="font-size: 0.75rem;">DE (Conta de Origem)</label>
+                                <select name="account_out_id" class="form-select bg-light border-0 fw-bold py-3" required>
+                                    <option value="" disabled selected>Selecione a conta de onde o dinheiro sairá...</option>
+                                    {% for acc in accounts %}
+                                        {# Cartões de Crédito não podem ser origem de transferência de saldo #}
+                                        {% if acc.type != 'credit_card' %}
+                                            <option value="{{ acc.id }}">{{ acc.name }} (Saldo: R$ {{ acc.initial_balance }})</option>
+                                        {% endif %}
+                                    {% endfor %}
+                                </select>
+                            </div>
+
+                            <div class="mb-3">
+                                <label class="form-label fw-bold text-uppercase text-muted" style="font-size: 0.75rem;">PARA (Conta de Destino)</label>
+                                <select name="account_in_id" class="form-select bg-light border-0 fw-bold py-3" required>
+                                    <option value="" disabled selected>Selecione a conta que receberá o dinheiro...</option>
+                                    {% for acc in accounts %}
+                                        <option value="{{ acc.id }}">{{ acc.name }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+
+                            <div class="mb-4">
+                                <label class="form-label fw-bold text-uppercase text-muted" style="font-size: 0.75rem;">DATA DA TRANSFERÊNCIA</label>
+                                <input type="date" name="date" class="form-control border-0 shadow-sm rounded-3" id="inputDateTransferencia" required>
+                            </div>
+
+                            <button type="submit" class="btn btn-info w-100 py-3 rounded-4 fw-bold shadow-sm hover-elevate">
+                                CONFIRMAR TRANSFERÊNCIA
+                            </button>
+                        </form>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Mapeamento de nomes de meses para formatação
+    const monthNames = ["Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho", "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"];
+
+    document.addEventListener('DOMContentLoaded', () => {
+        // Inicializa datas
+        const dateInputTransacao = document.getElementById('inputDateTransacao');
+        if (dateInputTransacao && !dateInputTransacao.value) {
+            dateInputTransacao.valueAsDate = new Date();
+        }
+        const dateInputTransferencia = document.getElementById('inputDateTransferencia');
+        if (dateInputTransferencia && !dateInputTransferencia.value) {
+            dateInputTransferencia.valueAsDate = new Date();
+        }
+        // Verifica as regras do cartão ao carregar (se for um cartão selecionado por padrão)
+        checkCreditCardRules();
+    });
+
+    /**
+     * Simula a lógica de cálculo do vencimento da fatura para dar feedback ao usuário.
+     */
+    function checkCreditCardRules() {
+        const select = document.getElementById('selectAccountId');
+        const dateInput = document.getElementById('inputDateTransacao');
+        const feedbackDiv = document.getElementById('credit-card-feedback');
+        const selectedOption = select.options[select.selectedIndex];
+        
+        // Pega os dados do cartão selecionado
+        const type = selectedOption.getAttribute('data-type');
+        const closingDay = parseInt(selectedOption.getAttribute('data-closing'));
+        const dueDay = parseInt(selectedOption.getAttribute('data-due'));
+        
+        feedbackDiv.classList.add('d-none');
+        
+        if (type === 'credit_card' && dateInput.value) {
+            
+            const purchaseDate = new Date(dateInput.value + 'T00:00:00'); // Garante que a data seja interpretada corretamente
+            const purchaseDay = purchaseDate.getDate();
+            
+            let targetDate = new Date(purchaseDate);
+
+            // 1. Determinar o mês de referência da fatura
+            if (purchaseDay >= closingDay) {
+                // Se a compra for feita NO dia do fechamento ou DEPOIS, ela cai no próximo mês
+                targetDate.setMonth(targetDate.getMonth() + 1);
+            }
+            // Senão, cai no mês atual.
+
+            // 2. Calcular a data de vencimento (due date)
+            let vencimento = new Date(targetDate);
+            vencimento.setDate(dueDay);
+            
+            // Ajuste para garantir que o vencimento seja sempre no mês seguinte ao fechamento.
+            // Ex: Fecha 25/Dez, Vence 05/Jan. Compra dia 24/Dez, cai em 05/Jan.
+            // Compra dia 26/Dez, cai em 05/Fev.
+            
+            // Lógica: se o dia de vencimento for menor que o dia de fechamento (padrão Brasil),
+            // a fatura vence no MÊS SEGUINTE ao mês de referência da compra.
+            if (dueDay <= closingDay) {
+                vencimento.setMonth(vencimento.getMonth() + 1);
+            }
+            
+            // Formata as datas para exibição
+            const dateFatura = new Date(vencimento);
+            const vencimentoFormatado = dateFatura.getDate() + " de " + monthNames[dateFatura.getMonth()];
+            const proximaFaturaMes = monthNames[dateFatura.getMonth()];
+            const proximaFaturaAno = dateFatura.getFullYear();
+            
+            // Feedback Visual
+            let purchaseInfo;
+            if (purchaseDay >= closingDay) {
+                purchaseInfo = `<span class="text-danger fw-bold">após o corte</span>`;
+            } else {
+                purchaseInfo = `<span class="text-success fw-bold">antes do corte</span>`;
+            }
+
+            feedbackDiv.classList.remove('d-none');
+            feedbackDiv.style.backgroundColor = 'rgba(78, 115, 223, 0.1)';
+            feedbackDiv.style.color = '#4e73df';
+            
+            feedbackDiv.innerHTML = `
+                <i class="fa-solid fa-credit-card me-1"></i> 
+                Compra feita ${purchaseInfo} (Dia ${purchaseDay}).
+                <br>
+                Será cobrada na fatura de **${proximaFaturaMes}/${proximaFaturaAno}** (Vence dia ${dueDay}).
+            `;
+        }
+        
+    }
+
+    // Função unificada para alternar status
+    function toggleStatus(prefix) {
+        // Prefixos: 'transacao'
+        const isPaid = document.getElementById('is_paid_' + prefix).checked;
+        const paidFields = document.getElementById('paid-fields-' + prefix);
+        const pendingFields = document.getElementById('pending-fields-' + prefix);
+        const label = document.getElementById('labelStatus' + prefix);
+
+        if (isPaid) {
+            paidFields.classList.remove('d-none');
+            pendingFields.classList.add('d-none');
+            label.innerHTML = '<i class="fa-solid fa-check-circle me-1"></i> Está Pago';
+            label.className = "fw-bold mb-0 text-success";
+            
+            // Ao mudar para PAGO, reativa a verificação do cartão
+            checkCreditCardRules();
+        } else {
+            paidFields.classList.add('d-none');
+            pendingFields.classList.remove('d-none');
+            label.innerHTML = '<i class="fa-regular fa-clock me-1"></i> Pendente';
+            label.className = "fw-bold mb-0 text-danger";
+            
+            // Ao mudar para PENDENTE, esconde o feedback do cartão
+            document.getElementById('credit-card-feedback').classList.add('d-none');
+        }
+    }
+
+    // Função unificada para alternar parcelamento
+    function toggleInstallments(prefix) {
+        // Prefixos: 'transacao'
+        const check = document.getElementById('is_installment_' + prefix);
+        const inputs = document.getElementById('installment-inputs-' + prefix);
+        check.checked ? inputs.classList.remove('d-none') : inputs.classList.add('d-none');
+    }
+</script>
+
+<style>
+    .animate-fade {
+        animation: fadeIn 0.3s ease-in-out;
+    }
+    @keyframes fadeIn {
+        from { opacity: 0; transform: translateY(-5px); }
+        to { opacity: 1; transform: translateY(0); }
+    }
+    .hover-elevate:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+    }
+</style>
+{% endblock %}

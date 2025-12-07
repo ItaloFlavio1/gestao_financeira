@@ -1,0 +1,374 @@
+{% extends "base.html" %}
+
+{% block content %}
+<!-- BARRA DE FILTRO -->
+<div class="d-flex flex-column flex-md-row justify-content-between align-items-center mb-4">
+    <div class="col-md-6">
+        <h2 class="fw-bold text-dark mb-0">Dashboard 📊</h2>
+        <p class="text-muted">
+            Visualizando: <strong>{{ month_names[selected_month] }} de {{ selected_year }}</strong>
+        </p>
+    </div>
+    <div class="col-md-6">
+        <form action="/" method="GET" class="card card-body p-2 flex-row align-items-center gap-2 justify-content-end shadow-sm border-0">
+            <i class="fa-solid fa-filter text-muted"></i>
+            <select name="month" class="form-select form-select-sm" style="width: 130px;">
+                {% for num, name in month_names.items() %}
+                <option value="{{ num }}" {% if num == selected_month %}selected{% endif %}>{{ name }}</option>
+                {% endfor %}
+            </select>
+            <select name="year" class="form-select form-select-sm" style="width: 100px;">
+                {% for y in range(2023, 2030) %}
+                <option value="{{ y }}" {% if y == selected_year %}selected{% endif %}>{{ y }}</option>
+                {% endfor %}
+            </select>
+            <button type="submit" class="btn btn-sm btn-primary">
+                <i class="fa-solid fa-check"></i> Filtrar
+            </button>
+        </form>
+    </div>
+</div>
+
+<!-- SEÇÃO DE CARTÕES DE CRÉDITO (SUPER COMPACTA) -->
+{% if credit_cards %}
+<div class="row mb-4">
+    <div class="col-12">
+        <h5 class="text-secondary mb-3" style="font-size: 1rem;"><i class="fa-regular fa-credit-card me-2"></i> Meus Cartões</h5>
+    </div>
+    {% for card in credit_cards %}
+    <div class="col-sm-6 col-lg-4 col-xl-3 mb-3">
+        <!-- Cartão Visual Estilizado e Compacto -->
+        <div class="card border-0 text-white shadow" 
+             style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); border-radius: 10px; position: relative; overflow: hidden;">
+            
+            <!-- Efeito de brilho -->
+            <div style="position: absolute; top: -50%; left: -50%; width: 200%; height: 200%; background: radial-gradient(circle, rgba(255,255,255,0.1) 0%, transparent 60%); pointer-events: none;"></div>
+
+            <div class="card-body p-2">
+                <div class="d-flex justify-content-between align-items-start mb-2">
+                    <div>
+                        <div class="fw-bold" style="font-size: 0.9rem;">{{ card.name }}</div>
+                        <small style="opacity: 0.8; font-size: 0.65rem;">Fecha dia {{ card.closing_day }} • Vence dia {{ card.due_day }}</small>
+                    </div>
+                    <i class="fa-brands fa-cc-visa fa-lg opacity-50"></i>
+                </div>
+
+                <!-- Barra de Limite -->
+                <div class="mb-1">
+                    <div class="d-flex justify-content-between text-white mb-0">
+                        <small style="font-size: 0.65rem;">Fatura: <strong>R$ {{ "{:,.2f}".format(card.used).replace(",", "X").replace(".", ",").replace("X", ".") }}</strong></small>
+                        <small style="font-size: 0.65rem;">{{ "%.0f"|format(card.percent) }}%</small>
+                    </div>
+                    <div class="progress" style="height: 3px; background-color: rgba(255,255,255,0.3);">
+                        <div class="progress-bar bg-warning" role="progressbar" 
+                             style="width: {{ [card.percent, 100]|min }}%;"></div>
+                    </div>
+                </div>
+
+                <div class="d-flex justify-content-between mt-2 pt-2 border-top border-white border-opacity-25">
+                    <div>
+                        <small style="opacity: 0.8; font-size: 0.6rem;">DISPONÍVEL</small>
+                        <div class="mb-0 fw-bold" style="font-size: 0.95rem;">R$ {{ "{:,.2f}".format(card.available).replace(",", "X").replace(".", ",").replace("X", ".") }}</div>
+                    </div>
+                    <div class="text-end">
+                         <small style="opacity: 0.8; font-size: 0.6rem;">LIMITE TOTAL</small>
+                         <div class="fw-bold" style="font-size: 0.8rem;">R$ {{ "{:,.2f}".format(card.limit).replace(",", "X").replace(".", ",").replace("X", ".") }}</div>
+                    </div>
+                </div>
+            </div>
+             <!-- BOTÃO PAGAR FATURA -->
+             <div class="p-2 pt-0">
+                <button class="btn btn-sm btn-light w-100 fw-bold" data-bs-toggle="modal" data-bs-target="#modalPayInvoice{{ card.id }}">
+                    <i class="fa-solid fa-money-bill-transfer me-1"></i> Pagar Fatura
+                </button>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% endif %}
+
+<!-- CARDS DE RESUMO GERAL (Dinheiro + Banco) -->
+<div class="row mb-4">
+    <div class="col-md-4">
+        <div class="card card-custom bg-white border-start border-success border-5 shadow-sm mb-3">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="text-muted mb-1">Receitas (Mês)</h6>
+                        <h3 class="my-0 fw-bold text-dark">{{ income }}</h3>
+                    </div>
+                    <div class="icon-shape bg-success text-white rounded-circle p-3">
+                        <i class="fa-solid fa-arrow-up"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-4">
+        <div class="card card-custom bg-white border-start border-danger border-5 shadow-sm mb-3">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="text-muted mb-1">Despesas (Mês)</h6>
+                        <h3 class="my-0 fw-bold text-dark">{{ expense }}</h3>
+                    </div>
+                    <div class="icon-shape bg-danger text-white rounded-circle p-3">
+                        <i class="fa-solid fa-arrow-down"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-4">
+        <div class="card card-custom bg-white border-start border-primary border-5 shadow-sm mb-3">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="text-muted mb-1">Saldo (Carteira/Banco)</h6>
+                        <h3 class="my-0 fw-bold text-dark">{{ balance }}</h3>
+                    </div>
+                    <div class="icon-shape bg-primary text-white rounded-circle p-3">
+                        <i class="fa-solid fa-wallet"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- LISTA DE CONTAS A PAGAR -->
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card card-custom border-0 shadow-sm">
+            <div class="card-header bg-danger text-white d-flex justify-content-between align-items-center">
+                <h5 class="mb-0">
+                    <i class="fa-solid fa-calendar-check me-2"></i> 
+                    A Pagar em {{ month_names[selected_month] }}
+                </h5>
+                <span class="badge bg-white text-danger">{{ bills_to_pay|length }} Pendentes</span>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th style="width: 15%;">Vencimento</th>
+                                <th style="width: 40%;">Descrição</th>
+                                <th style="width: 20%;">Valor Original</th>
+                                <th style="width: 25%;" class="text-end">Ações</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for bill in bills_to_pay %}
+                            <tr>
+                                <td class="fw-bold text-danger">{{ bill.due_date.strftime('%d/%m/%Y') }}</td>
+                                <td>
+                                    <span class="fw-medium">{{ bill.description }}</span>
+                                    {% if bill.is_installment %}
+                                        <span class="badge bg-light text-dark border ms-2" style="font-size: 0.75em;">
+                                            {{ bill.installment_number }}/{{ bill.total_installments }}
+                                        </span>
+                                    {% endif %}
+                                </td>
+                                <td class="fw-bold">
+                                    {{ "R$ {:,.2f}".format(bill.amount).replace(",", "X").replace(".", ",").replace("X", ".") }}
+                                </td>
+                                <td class="text-end">
+                                    <button type="button" class="btn btn-sm btn-success me-1" data-bs-toggle="modal" data-bs-target="#modalPay{{ bill.id }}">
+                                        <i class="fa-solid fa-check"></i> Pagar
+                                    </button>
+                                    <a href="/delete/{{ bill.id }}" class="btn btn-sm btn-outline-secondary" onclick="return confirm('Tem certeza?')" title="Excluir">
+                                        <i class="fa-solid fa-trash"></i>
+                                    </a>
+                                </td>
+                            </tr>
+                            {% else %}
+                            <tr>
+                                <td colspan="4" class="text-center py-5 text-muted">
+                                    <i class="fa-solid fa-mug-hot fa-2x mb-3 opacity-25"></i>
+                                    <h5>Tudo em dia!</h5>
+                                    <p class="mb-0">Nenhuma conta pendente para {{ month_names[selected_month] }}.</p>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- MODAIS DE PAGAMENTO DE CONTA -->
+{% for bill in bills_to_pay %}
+<div class="modal fade" id="modalPay{{ bill.id }}" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header bg-success text-white">
+                <h5 class="modal-title">Confirmar Pagamento</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <form action="/pay_bill/{{ bill.id }}" method="POST">
+                <div class="modal-body">
+                    <div class="alert alert-light border text-center">
+                        <h4 class="mb-0">{{ bill.description }}</h4>
+                        <small class="text-muted">Valor Original</small>
+                        <h3 class="text-secondary fw-bold">
+                            {{ "R$ {:,.2f}".format(bill.amount).replace(",", "X").replace(".", ",").replace("X", ".") }}
+                        </h3>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">Valor Pago</label>
+                        <div class="input-group">
+                            <span class="input-group-text">R$</span>
+                            <input type="number" step="0.01" name="payment_amount" 
+                                   class="form-control" 
+                                   value="{{ bill.amount }}" 
+                                   id="payInput{{ bill.id }}"
+                                   oninput="calcDifference({{ bill.id }}, {{ bill.amount }})">
+                        </div>
+                        <!-- Mensagem de feedback -->
+                        <div id="diffMessage{{ bill.id }}" class="form-text mt-2 fw-bold"></div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">Data do Pagamento</label>
+                        <input type="date" name="payment_date" class="form-control" required>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">Conta de Origem</label>
+                        <select name="account_id" class="form-select" required>
+                            <option value="" disabled selected>Selecione...</option>
+                            {% for acc in accounts %}
+                            <option value="{{ acc.id }}">
+                                {{ acc.name }} 
+                                {% if acc.type == 'credit_card' %}(Crédito){% else %}(Saldo){% endif %}
+                            </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-success">Confirmar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endfor %}
+
+<!-- MODAIS DE PAGAMENTO DE FATURA DE CARTÃO (O BOTÃO QUE FALTAVA!) -->
+{% for card in credit_cards %}
+<div class="modal fade" id="modalPayInvoice{{ card.id }}" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-sm">
+        <div class="modal-content">
+            <div class="modal-header bg-primary text-white">
+                <h5 class="modal-title">Pagar Fatura - {{ card.name }}</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <form action="/pagar_fatura" method="POST">
+                <div class="modal-body">
+                    <input type="hidden" name="card_id" value="{{ card.id }}">
+                    <div class="alert alert-info border text-center">
+                        <p class="mb-1">Valor Pendente:</p>
+                        <h3 class="text-primary fw-bold">
+                             R$ {{ "{:,.2f}".format(card.used).replace(",", "X").replace(".", ",").replace("X", ".") }}
+                        </h3>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">Valor do Pagamento</label>
+                        <input type="number" step="0.01" name="payment_amount" class="form-control" value="{{ '%.2f'|format(card.used) }}" required>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">Data do Pagamento</label>
+                        <input type="date" name="payment_date" class="form-control" required>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">Sair da Conta (Origem)</label>
+                        <select name="account_id" class="form-select" required>
+                            <option value="" disabled selected>Selecione a conta de débito...</option>
+                            {% for acc in accounts_saldo %}
+                            {# Iterando sobre a nova lista de contas_saldo (sem cartão de crédito) #}
+                            <option value="{{ acc.id }}">{{ acc.name }} (Saldo: R$ {{ '%.2f'|format(acc.current_balance) }})</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-primary fw-bold">Confirmar Pagamento</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endfor %}
+
+<!-- EXTRATO COMPLETO -->
+<div class="row">
+    <div class="col-12">
+        <div class="card card-custom shadow-sm border-0">
+            <div class="card-header bg-white py-3">
+                <h5 class="mb-0">Histórico de Pagamentos Realizados</h5>
+            </div>
+            <div class="card-body p-0">
+                <table class="table table-striped table-hover mb-0">
+                    <thead><tr><th>Data</th><th>Desc</th><th>Conta</th><th>Categoria</th><th>Valor</th><th></th></tr></thead>
+                    <tbody>
+                        {% for t in transactions %}
+                        <tr>
+                            <td>{{ t.date.strftime('%d/%m/%Y') }}</td>
+                            <td>{{ t.description }} <small class="text-muted">{{ t.installment_number }}/{{ t.total_installments }}</small></td>
+                            <td><small class="text-muted">{{ t.account.name }}</small></td>
+                            <td><span class="badge bg-light text-dark border">{{ t.category.name }}</span></td>
+                            <td class="{{ 'text-success' if t.type == 'income' else 'text-danger' }} fw-bold">
+                                {{ "R$ {:,.2f}".format(t.amount).replace(",", "X").replace(".", ",").replace("X", ".") }}
+                            </td>
+                            <td class="text-end"><a href="/delete/{{ t.id }}" class="text-secondary"><i class="fa-solid fa-trash"></i></a></td>
+                        </tr>
+                        {% else %}
+                        <tr><td colspan="6" class="text-center py-4 text-muted">Nenhum pagamento realizado.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Inicializa datas com o dia de hoje
+    document.querySelectorAll('input[type="date"]').forEach(el => { if (!el.value) el.valueAsDate = new Date(); });
+
+    // Script para calcular diferença no pagamento
+    function calcDifference(id, original) {
+        const input = document.getElementById('payInput' + id);
+        const msgDiv = document.getElementById('diffMessage' + id);
+        const current = parseFloat(input.value);
+        
+        if (!current) {
+            msgDiv.innerText = "";
+            return;
+        }
+
+        if (current < original) {
+            msgDiv.className = "form-text mt-2 fw-bold text-warning";
+            msgDiv.innerText = `⚠️ R$ ${(original - current).toFixed(2)} restantes virarão nova conta.`;
+        } else if (current > original) {
+            msgDiv.className = "form-text mt-2 fw-bold text-success";
+            msgDiv.innerText = `✅ Valor atualizado (Juros/Multa).`;
+        } else { 
+            msgDiv.innerText = ""; 
+        }
+    }
+</script>
+{% endblock %}

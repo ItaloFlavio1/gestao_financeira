@@ -1,0 +1,259 @@
+{% extends "base.html" %}
+
+{% block content %}
+<!-- CABEÇALHO -->
+<div class="row mb-4">
+    <div class="col-md-12">
+        <h2 class="fw-bold text-dark mb-0">Ajustes ⚙️</h2>
+        <p class="text-muted">Gerencie suas carteiras e categorias.</p>
+    </div>
+</div>
+
+<div class="row">
+    <!-- COLUNA DA ESQUERDA: CONTAS E CARTÕES -->
+    <div class="col-lg-6 mb-4">
+        <div class="card card-custom h-100 shadow-sm border-0">
+            <div class="card-header bg-white border-0 pt-4 px-4 d-flex justify-content-between align-items-center">
+                <div>
+                    <h5 class="fw-bold text-dark mb-0">Minhas Contas</h5>
+                    <small class="text-muted">Onde seu dinheiro está</small>
+                </div>
+                <button class="btn btn-primary rounded-pill px-3 shadow-sm" data-bs-toggle="modal" data-bs-target="#modalConta">
+                    <i class="fa-solid fa-plus me-1"></i> Nova
+                </button>
+            </div>
+            <div class="card-body p-0 mt-2">
+                <div class="list-group list-group-flush">
+                    {% for acc in accounts %}
+                    <div class="list-group-item border-0 d-flex justify-content-between align-items-center px-4 py-3 hover-bg">
+                        <div class="d-flex align-items-center">
+                            <!-- Ícone Baseado no Tipo -->
+                            <div class="icon-shape rounded-circle p-3 me-3 d-flex align-items-center justify-content-center
+                                {% if acc.type == 'credit_card' %}bg-dark text-white{% elif acc.type == 'bank' %}bg-primary bg-opacity-10 text-primary{% else %}bg-success bg-opacity-10 text-success{% endif %}" 
+                                style="width: 45px; height: 45px;">
+                                {% if acc.type == 'credit_card' %}
+                                    <i class="fa-solid fa-credit-card"></i>
+                                {% elif acc.type == 'bank' %}
+                                    <i class="fa-solid fa-building-columns"></i>
+                                {% else %}
+                                    <i class="fa-solid fa-wallet"></i>
+                                {% endif %}
+                            </div>
+                            
+                            <div>
+                                <h6 class="fw-bold mb-0 text-dark">{{ acc.name }}</h6>
+                                <small class="text-muted d-block" style="font-size: 0.75rem;">
+                                    {% if acc.type == 'credit_card' %}
+                                        Limite: R$ {{ acc.limit }} • Fecha dia {{ acc.closing_day }}
+                                    {% else %}
+                                        Saldo Inicial: R$ {{ acc.initial_balance }}
+                                    {% endif %}
+                                </small>
+                            </div>
+                        </div>
+                        
+                        <a href="/delete_account/{{ acc.id }}" class="btn btn-icon btn-sm text-secondary hover-danger" 
+                           onclick="return confirm('ATENÇÃO: Isso apagará todos os lançamentos desta conta. Continuar?')"
+                           title="Excluir Conta">
+                            <i class="fa-solid fa-trash-can"></i>
+                        </a>
+                    </div>
+                    {% else %}
+                    <div class="text-center py-5 text-muted">
+                        <i class="fa-solid fa-wallet fa-2x mb-2 opacity-25"></i>
+                        <p>Nenhuma conta cadastrada.</p>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- COLUNA DA DIREITA: CATEGORIAS -->
+    <div class="col-lg-6 mb-4">
+        <div class="card card-custom h-100 shadow-sm border-0">
+            <div class="card-header bg-white border-0 pt-4 px-4 d-flex justify-content-between align-items-center">
+                <div>
+                    <h5 class="fw-bold text-dark mb-0">Categorias</h5>
+                    <small class="text-muted">Organize seus gastos</small>
+                </div>
+                <button class="btn btn-primary rounded-pill px-3 shadow-sm" data-bs-toggle="modal" data-bs-target="#modalCategoria">
+                    <i class="fa-solid fa-plus me-1"></i> Nova
+                </button>
+            </div>
+            <div class="card-body p-0 mt-2">
+                <div class="list-group list-group-flush">
+                    {% for cat in categories %}
+                    <div class="list-group-item border-0 d-flex justify-content-between align-items-center px-4 py-3 hover-bg">
+                        <div class="d-flex align-items-center">
+                            <!-- Marcador Colorido -->
+                            <div class="rounded-circle me-3" 
+                                 style="width: 10px; height: 10px; background-color: {% if cat.type == 'income' %}#1cc88a{% else %}#e74a3b{% endif %};">
+                            </div>
+                            
+                            <div>
+                                <h6 class="fw-bold mb-0 text-dark">{{ cat.name }}</h6>
+                                {% if cat.type == 'income' %}
+                                    <span class="badge badge-soft-success" style="font-size: 0.65rem;">Entrada</span>
+                                {% else %}
+                                    <span class="badge badge-soft-danger" style="font-size: 0.65rem;">Saída</span>
+                                {% endif %}
+                            </div>
+                        </div>
+                        
+                        <a href="/delete_category/{{ cat.id }}" class="btn btn-icon btn-sm text-secondary hover-danger" 
+                           onclick="return confirm('Deseja excluir esta categoria?')"
+                           title="Excluir Categoria">
+                            <i class="fa-solid fa-trash-can"></i>
+                        </a>
+                    </div>
+                    {% else %}
+                    <div class="text-center py-5 text-muted">
+                        <i class="fa-solid fa-tags fa-2x mb-2 opacity-25"></i>
+                        <p>Nenhuma categoria cadastrada.</p>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- MODAL NOVA CONTA (Moderno) -->
+<div class="modal fade" id="modalConta" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content border-0 shadow-lg">
+            <div class="modal-header border-0 pb-0">
+                <h5 class="modal-title fw-bold">Nova Conta / Cartão</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form action="/configuracoes/conta" method="POST">
+                <div class="modal-body pt-4">
+                    <div class="mb-3">
+                        <label class="form-label fw-bold small text-muted">NOME DA CONTA</label>
+                        <input type="text" name="name" class="form-control bg-light border-0 py-2 fw-bold" placeholder="Ex: Nubank, Carteira..." required>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label class="form-label fw-bold small text-muted">TIPO</label>
+                        <select name="type" class="form-select bg-light border-0 py-2 fw-bold" id="accountType" onchange="toggleLimit()">
+                            <option value="wallet">Carteira (Dinheiro)</option>
+                            <option value="bank">Conta Bancária</option>
+                            <option value="credit_card">Cartão de Crédito</option>
+                        </select>
+                    </div>
+                    
+                    <!-- Campo Saldo -->
+                    <div class="mb-3 animate-fade" id="fieldBalance">
+                        <label class="form-label fw-bold small text-muted">SALDO ATUAL</label>
+                        <div class="input-group">
+                            <span class="input-group-text bg-light border-0 fw-bold">R$</span>
+                            <input type="number" step="0.01" name="initial_balance" class="form-control bg-light border-0 py-2 fw-bold" value="0">
+                        </div>
+                    </div>
+
+                    <!-- Campos Cartão -->
+                    <div id="fieldCreditCard" class="d-none animate-fade bg-light p-3 rounded-3 mb-3">
+                        <div class="mb-3">
+                            <label class="fw-bold small text-muted">LIMITE TOTAL</label>
+                            <input type="number" step="0.01" name="limit" class="form-control border-0 bg-white fw-bold" value="0">
+                        </div>
+                        <div class="row">
+                            <div class="col-6">
+                                <label class="fw-bold small text-muted">DIA FECHAMENTO</label>
+                                <input type="number" name="closing_day" class="form-control border-0 bg-white fw-bold" min="1" max="31" placeholder="Ex: 25">
+                            </div>
+                            <div class="col-6">
+                                <label class="fw-bold small text-muted">DIA VENCIMENTO</label>
+                                <input type="number" name="due_day" class="form-control border-0 bg-white fw-bold" min="1" max="31" placeholder="Ex: 05">
+                            </div>
+                        </div>
+                        <small class="text-muted mt-2 d-block" style="font-size: 0.7rem;">Isso define a data correta das faturas.</small>
+                    </div>
+                </div>
+                <div class="modal-footer border-0 pt-0">
+                    <button type="button" class="btn btn-light text-muted fw-bold" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-primary fw-bold px-4">Salvar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- MODAL NOVA CATEGORIA (Moderno) -->
+<div class="modal fade" id="modalCategoria" tabindex="-1">
+    <div class="modal-dialog modal-sm">
+        <div class="modal-content border-0 shadow-lg">
+            <div class="modal-header border-0 pb-0">
+                <h5 class="modal-title fw-bold">Nova Categoria</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form action="/configuracoes/categoria" method="POST">
+                <div class="modal-body pt-4">
+                    <div class="mb-3">
+                        <label class="form-label fw-bold small text-muted">NOME</label>
+                        <input type="text" name="name" class="form-control bg-light border-0 py-2 fw-bold" placeholder="Ex: Mercado..." required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-bold small text-muted">TIPO</label>
+                        <div class="d-flex gap-2">
+                            <input type="radio" class="btn-check" name="type" id="cat_expense" value="expense" checked>
+                            <label class="btn btn-outline-danger w-50 fw-bold border-2" for="cat_expense">Saída</label>
+
+                            <input type="radio" class="btn-check" name="type" id="cat_income" value="income">
+                            <label class="btn btn-outline-success w-50 fw-bold border-2" for="cat_income">Entrada</label>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer border-0 pt-0">
+                    <button type="submit" class="btn btn-primary w-100 fw-bold">Criar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+    function toggleLimit() {
+        const type = document.getElementById('accountType').value;
+        const fieldBalance = document.getElementById('fieldBalance');
+        const fieldCreditCard = document.getElementById('fieldCreditCard');
+
+        if (type === 'credit_card') {
+            fieldBalance.classList.add('d-none');
+            fieldCreditCard.classList.remove('d-none');
+        } else {
+            fieldBalance.classList.remove('d-none');
+            fieldCreditCard.classList.add('d-none');
+        }
+    }
+</script>
+
+<style>
+    .hover-bg:hover {
+        background-color: #f8f9fa;
+        cursor: default;
+    }
+    .hover-danger:hover {
+        color: #e74a3b !important;
+        background-color: #fee2e2;
+        border-radius: 50%;
+    }
+    .btn-icon {
+        width: 32px;
+        height: 32px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        transition: all 0.2s;
+    }
+    .animate-fade {
+        animation: fadeIn 0.3s ease-in-out;
+    }
+    @keyframes fadeIn {
+        from { opacity: 0; transform: translateY(-5px); }
+        to { opacity: 1; transform: translateY(0); }
+    }
+</style>
+
+{% endblock %}

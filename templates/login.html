@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="row justify-content-center align-items-center" style="min-height: 80vh;">
+    <div class="col-md-5 col-lg-4">
+        <div class="card card-custom shadow-lg border-0">
+            <div class="card-body p-5">
+                
+                <!-- ÁREA DA LOGO (AUMENTADA PARA 180px) -->
+                <div class="text-center mb-4">
+                    <!-- Aumentado para 180px -->
+                    <div style="width: 180px; height: 180px; margin: 0 auto; ">
+                        <!-- Certifique-se de salvar a imagem como 'logo.jpeg' na pasta 'static' -->
+                        <img src="{{ url_for('static', filename='logo.jpeg') }}" alt="Tonny.Pay Logo" style="width: 100%; height: 100%; object-fit: contain;">
+                    </div>
+                    <h4 class="fw-bold text-dark mt-3 mb-0">Bem-vindo(a)</h4>
+                    <small class="text-muted">Crie sua conta Tonny.Pay</small>
+                </div>
+
+                <!-- MENSAGENS DE ERRO -->
+                {% with messages = get_flashed_messages() %}
+                    {% if messages %}
+                        <div class="alert alert-warning border-0 shadow-sm text-center small py-2 mb-4">
+                            <i class="fa-solid fa-circle-exclamation me-1"></i> {{ messages[0] }}
+                        </div>
+                    {% endif %}
+                {% endwith %}
+
+                <form method="POST">
+                    <div class="mb-3">
+                        <label class="form-label fw-bold small text-muted ms-1">ESCOLHA UM USUÁRIO</label>
+                        <div class="input-group">
+                            <span class="input-group-text bg-light border-0 ps-3"><i class="fa-solid fa-user-plus text-muted"></i></span>
+                            <input type="text" name="username" class="form-control bg-light border-0 py-2 fw-bold" required>
+                        </div>
+                    </div>
+                    
+                    <div class="mb-4">
+                        <label class="form-label fw-bold small text-muted ms-1">ESCOLHA UMA SENHA</label>
+                        <div class="input-group">
+                            <span class="input-group-text bg-light border-0 ps-3"><i class="fa-solid fa-lock text-muted"></i></span>
+                            <input type="password" name="password" class="form-control bg-light border-0 py-2 fw-bold" required>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn btn-success w-100 py-2 rounded-pill fw-bold shadow-sm hover-scale">
+                        ENTRAR
+                    </button>
+                    
+                    <div class="text-center mt-4">
+                        <span class="text-muted small">Já tem conta?</span>
+                        <a href="/login" class="text-primary fw-bold text-decoration-none ms-1">Fazer Login</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+        
+        <!-- Rodapé simples -->
+        <div class="text-center mt-4 text-muted opacity-50 small">
+            &copy; 2025 Dev.Campo
+        </div>
+    </div>
+</div>
+
+<style>
+    .hover-scale:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 5px 15px rgba(28, 200, 138, 0.3) !important; /* Cor verde para o hover do sucesso */
+    }
+    /* Remove o fundo padrão para focar no card de login */
+    body {
+        background-color: #f8f9fc; 
+        background-image: radial-gradient(#e2e8f0 1px, transparent 1px);
+        background-size: 20px 20px;
+    }
+</style>
+{% endblock %}
